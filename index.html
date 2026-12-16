@@ -5,18 +5,115 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fluxo da loja</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" sizes="192x192" href="icone-192%20(1).png">
-<link rel="apple-touch-icon" href="icone-180%20(1).png">
+<link rel="icon" type="image/png" sizes="192x192" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fluxo da loja">
 <meta name="theme-color" content="#F6E4E7">
 <style>
-html,body{margin:0;height:100%;background:#fff}
+html,body{margin:0;height:100%;background:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#3a2a2d}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0;padding-top:env(safe-area-inset-top,0px);box-sizing:border-box;background:#fff}
+.tela{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;box-sizing:border-box;background:#F6E4E7;text-align:center;transition:opacity .35s ease}
+.tela[hidden]{display:none}
+.tela.sumindo{opacity:0;pointer-events:none}
+.tela img{width:132px;height:132px;border-radius:28px;box-shadow:0 6px 20px rgba(120,70,80,.18)}
+.tela h1{margin:0;font-size:20px;font-weight:600}
+.tela p{margin:0;max-width:300px;font-size:15px;line-height:1.45;color:#6b5458}
+.giro{width:28px;height:28px;border:3px solid #D9B8BF;border-top-color:#8a5662;border-radius:50%;animation:giro .9s linear infinite}
+@keyframes giro{to{transform:rotate(360deg)}}
+.tela button{appearance:none;border:0;border-radius:999px;padding:12px 26px;font:inherit;font-size:15px;font-weight:600;background:#8a5662;color:#fff;cursor:pointer}
+.tela button:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.giro{animation-duration:2.5s}.tela{transition:none}}
 </style>
 </head>
 <body>
-<iframe src="https://script.google.com/macros/s/AKfycbyPK_nvxYP_tGFlRI0vv4AsddgiLd_K6YlVSuCZbL_1CtLY9Dan6W2mCD8A9rrgej3k/exec" title="Fluxo da loja" allow="clipboard-write"></iframe>
+
+<div class="tela" id="carregando" role="status" aria-live="polite">
+  <img src="icone-512.png" alt="">
+  <div class="giro" aria-hidden="true"></div>
+  <p id="msg-carregando">Abrindo o fluxo da loja…</p>
+  <button id="btn-demora" type="button" hidden>Tentar de novo</button>
+</div>
+
+<div class="tela" id="offline" role="alert" hidden>
+  <img src="icone-512.png" alt="">
+  <h1>Sem internet</h1>
+  <p>O fluxo da loja precisa de conexão para abrir. Assim que a internet voltar, ele carrega sozinho.</p>
+  <button id="btn-offline" type="button">Tentar de novo</button>
+</div>
+
+<iframe id="app" title="Fluxo da loja" allow="clipboard-write"></iframe>
+
+<script>
+(function () {
+  var URL_APP = "https://script.google.com/macros/s/AKfycbyPK_nvxYP_tGFlRI0vv4AsddgiLd_K6YlVSuCZbL_1CtLY9Dan6W2mCD8A9rrgej3k/exec";
+  var DEMORA_MS = 15000;
+
+  var frame = document.getElementById("app");
+  var carregando = document.getElementById("carregando");
+  var offline = document.getElementById("offline");
+  var msg = document.getElementById("msg-carregando");
+  var btnDemora = document.getElementById("btn-demora");
+  var carregou = false;
+  var timer = null;
+
+  function mostrarCarregando() {
+    carregando.hidden = false;
+    carregando.classList.remove("sumindo");
+    msg.textContent = "Abrindo o fluxo da loja…";
+    btnDemora.hidden = true;
+  }
+
+  function esconderCarregando() {
+    carregando.classList.add("sumindo");
+    setTimeout(function () { carregando.hidden = true; }, 400);
+  }
+
+  function abrir() {
+    if (!navigator.onLine) { mostrarOffline(); return; }
+    offline.hidden = true;
+    carregou = false;
+    mostrarCarregando();
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      if (carregou) return;
+      msg.textContent = "Está demorando mais que o normal. Confira a internet ou tente de novo.";
+      btnDemora.hidden = false;
+    }, DEMORA_MS);
+    frame.src = URL_APP;
+  }
+
+  function mostrarOffline() {
+    clearTimeout(timer);
+    carregando.hidden = true;
+    offline.hidden = false;
+  }
+
+  frame.addEventListener("load", function () {
+    if (!frame.getAttribute("src")) return;
+    carregou = true;
+    clearTimeout(timer);
+    esconderCarregando();
+  });
+
+  window.addEventListener("offline", function () {
+    // Se o app já abriu, deixa a pessoa continuar vendo a tela; só avisa se ainda não carregou.
+    if (!carregou) mostrarOffline();
+  });
+  window.addEventListener("online", function () {
+    if (!carregou || !offline.hidden) abrir();
+  });
+
+  btnDemora.addEventListener("click", abrir);
+  document.getElementById("btn-offline").addEventListener("click", abrir);
+
+  abrir();
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+})();
+</script>
 </body>
 </html>
-
