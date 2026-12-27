@@ -2,7 +2,7 @@
 // Guarda a "casca" do app (página, manifest e ícones) para que ele abra
 // mesmo sem internet e mostre o aviso de "Sem internet" em vez de uma tela de erro.
 // Ao mudar qualquer arquivo abaixo, aumente a versão para atualizar o cache.
-var VERSAO = "fluxo-loja-v1";
+var VERSAO = "fluxo-loja-v2";
 var ARQUIVOS = [
   "./",
   "./index.html",
@@ -34,6 +34,8 @@ self.addEventListener("fetch", function (event) {
   var url = new URL(req.url);
   // Só cuida dos arquivos deste site; o Apps Script segue direto pela internet.
   if (url.origin !== self.location.origin) return;
+  // A pasta painel/ é outro app (Vendas e metas): o Fluxo não mexe nela.
+  if (url.pathname.indexOf("/painel/") >= 0) return;
 
   if (req.mode === "navigate") {
     // Página: tenta a internet primeiro (para pegar atualizações) e usa o cache se estiver offline.
